@@ -31,6 +31,17 @@ module Trailblazer
           ],
         ],
       }
+
+      # DISCUSS: this represents the mini DSL we need for Each and probably in many other gems like Represenable, too.
+      def self.nodes(**dsl_options) # required: {:exec_context}!
+        normalizer_circuit = DSL::Normalizer::Node.task
+        normalizer_circuit = Circuit::Adds.(normalizer_circuit, [nil, nil, :delete, :add_task_wrap_extensions]) # DISCUSS: alternative, provide a circuit without the last tw step.
+
+        normalizer_node = Circuit::Node[normalizer_circuit, Circuit::Processor]
+        lib_ctx, _ = normalizer_node.(dsl_options, Circuit::Node::Runner.new, nil)
+
+        return lib_ctx[:node_for_input], lib_ctx[:node_for_output]
+      end
     end
   end
 end
