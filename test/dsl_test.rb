@@ -565,6 +565,39 @@ class DslIntegrationTest < Minitest::Spec
 
       assert_equal lib_ctx, {index: 1, :target_ctx=>{:seq=>[], :captured=>["{:seq=>[], :index=>1}", "{:seq=>[], :index=>1}"]}}
     end
+
+    it "custom filter via {custom: true}" do
+      my_custom_filter_builder = Class.new(Trailblazer::Activity::VariableMapping::DSL::Inject) do
+        def call(*)
+          my_provider = ->(lib_ctx, flow_options, signal, index:, **) do
+            return lib_ctx, flow_options, index
+          end
+
+          my_node = Trailblazer::Activity::VariableMapping::Runtime::Filter.build(
+            args_for_step_build: [my_provider, adapters: Trailblazer::Activity::Step::ADAPTERS_FOR_LIB],
+            write_name: :index,
+            wrap: true
+          )
+
+          [[:my_filter, node: my_node]]
+        end
+      end.new
+
+      options = {
+        my_custom_filter_builder => nil,
+      }
+
+      lib_ctx, _ = build_adds_from_dsl(options) # build the actual taskWrap steps.
+      my_task_wrap = mock_task_wrap_circuit(**lib_ctx)
+
+      lib_ctx, _ = assert_run my_task_wrap,
+        seq: [],
+        # target_ctx: {},
+        index: 1,
+        terminus: Trailblazer::Activity::Right
+
+      assert_equal lib_ctx, {index: 1, :target_ctx=>{:seq=>[], :captured=>[{:seq=>[], :index=>1}.inspect, {:seq=>[], :index=>1}.inspect]}}
+    end
   end
 
 
