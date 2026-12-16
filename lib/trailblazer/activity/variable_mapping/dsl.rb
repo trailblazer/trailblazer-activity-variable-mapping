@@ -52,7 +52,6 @@ module Trailblazer
           #          problem here is, we have the "Struct" nature as a real DSL object,
           #          and the DSL conversion nature of this object implemented in #call et al.
           def call(right_options, **options_from_dsl) # FIXME: now I'm mixing DSL and building.
-
             if right_options.is_a?(Array)
               right_options = right_options.collect { |read_name| [read_name, read_name] }.to_h
             end
@@ -64,23 +63,20 @@ module Trailblazer
 
               return filter_nodes
             end
-
             # right-hand is a provider: ->(*) { ... }
-            build_filter_node_rows_for_provider(right_options, **options_from_dsl)
+            build_filter_node_rows_for_provider(right_options, **@options, **options_from_dsl)
           end
 
-          def build_filter_node_rows_for_provider(right_options, **options_from_dsl)
+          def build_filter_node_rows_for_provider(right_options, **options)
             [
-              build_filter_node_row_for_provider(right_options, **@options, **options_from_dsl)
+              build_filter_node_row_for_provider(right_options, **options)
             ] # @options is usually {read_name: :slug}
           end
 
-          # In() with "callable"/provider never needs hash wrap.
           def build_filter_node_row_for_provider(provider, id: :"in.#{provider}", exec_context_for_provider:, filter: Runtime::Filter, **options) # we don't need {write_name} etc here.
             [
               id,
               node: filter.build( # that's {Runtime::Filter.build}.
-                id: id, # DISCUSS: do we want the ID in da node?
                 args_for_step_build: [provider, {exec_context: exec_context_for_provider}],
                 **options # FIXME: what is this exactly? always :read_name and :write_name?
               ),
