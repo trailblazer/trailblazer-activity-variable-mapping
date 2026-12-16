@@ -102,13 +102,9 @@ module Trailblazer
               [
                 [:variable_present_in_target_ctx?, :variable_present_in_target_ctx?, Circuit::Task::Adapter::LibInterface::InstanceMethod,
                   connections: Circuit::Resolver::Conditional.new([Left], nil, :invoke_provider)], # Left means terminate.
-                [:invoke_provider, node: provider_node, # extract a value
-                  connections: Circuit::Resolver::Fixed.new(:wrap_value_with_hash)],
-                [:wrap_value_with_hash, :wrap_value_with_hash, Circuit::Task::Adapter::LibInterface::InstanceMethod,
-                  connections: Circuit::Resolver::Fixed.new(:add_value_to_aggregate)],
-                [:add_value_to_aggregate, :add_value_to_aggregate, Circuit::Task::Adapter::LibInterface::InstanceMethod,
-                  connections: Circuit::Resolver::Fixed.new(nil) # terminus.
-                ]
+                [:invoke_provider, node: provider_node], # extract a value
+                [:wrap_value_with_hash, :wrap_value_with_hash, Circuit::Task::Adapter::LibInterface::InstanceMethod],
+                [:add_value_to_aggregate, :add_value_to_aggregate, Circuit::Task::Adapter::LibInterface::InstanceMethod]
               ]
             end
 
