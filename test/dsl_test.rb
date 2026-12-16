@@ -528,11 +528,14 @@ class DslIntegrationTest < Minitest::Spec
           args_for_step_build: [my_provider, adapters: Trailblazer::Activity::Step::ADAPTERS_FOR_LIB],
           write_name: :index,
           wrap: true
-        ) => nil
+        ) => :my_id # the value of this hash assignment is the ID hint.
       }
 
       lib_ctx, _ = build_adds_from_dsl(options) # build the actual taskWrap steps.
       my_task_wrap = mock_task_wrap_circuit(**lib_ctx)
+
+      # ID is given.
+      assert my_task_wrap.nodes.fetch(:"variable_mapping.input").task.nodes.fetch(:"in.my_id")
 
       lib_ctx, _ = assert_run my_task_wrap,
         seq: [],
