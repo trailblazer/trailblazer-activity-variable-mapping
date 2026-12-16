@@ -297,29 +297,19 @@ class FilterTest < Minitest::Spec
 end
 
 class CustomFilterTest < Minitest::Spec
-  it "allows building custom filters that can access {lib_ctx} easily (which is not the case, currently)" do
-    provider_filter = ->(lib_ctx, flow_options, signal, index:, **) do
+  let(:my_provider) do
+    ->(lib_ctx, flow_options, signal, index:, **) do
       return lib_ctx, flow_options, index
     end
+  end
 
-    provider_node = Trailblazer::Circuit::Node[provider_filter, Trailblazer::Circuit::Task::Adapter::LibInterface]
-
-    my_custom_filter = Class.new(Trailblazer::Activity::VariableMapping::Runtime::Filter) do
-      def self.build_circuit(**)
-        circuit = Trailblazer::Circuit::Adds.(super, Trailblazer::Activity::VariableMapping::Runtime::Filter::Build::WRAP_VALUE_WITH_HASH) # redundant to Override.
-      end
-    end
-
-    my_wrap_options = {write_name: :index}
-
-    filter = my_custom_filter.build(
-      provider_node: provider_node,
-      **my_wrap_options
+  it "allows building a custom filter with lib interface" do
+    my_node = Trailblazer::Activity::VariableMapping::Runtime::Filter.build(
+      args_for_step_build: [my_provider, adapters: Trailblazer::Activity::Step::ADAPTERS_FOR_LIB],
+      write_name: :index,
+      wrap: true
     )
 
-    require "trailblazer/developer"
-Trailblazer::Developer.puts filter.task
-
-    assert_run node: filter, seq: [], index: 1, aggregate: {}, terminus: {index: 1}
+    assert_run node: my_node, seq: [], index: 1, aggregate: {}, terminus: {index: 1}
   end
 end
