@@ -109,7 +109,6 @@ class FilterTest < Minitest::Spec
 
       my_node = Filter::Out::PassOuterCtx.build(
         args_for_step_build: [my_provider, {}],
-        write_name: :my_slug,
       )
 
       ctx_from_call_task = {bogus: true, slug: "0x666"}.freeze # this is the ctx produced by the call_task.
@@ -304,6 +303,8 @@ class CustomFilterTest < Minitest::Spec
   end
 
   it "allows building a custom filter with lib interface" do
+    # Inject(custom: true) => {args_for_step_build: [my_provider, adapters: ADAPTERS_FOR_LIB], write_name: :index, wrap: true]}
+
     my_node = Trailblazer::Activity::VariableMapping::Runtime::Filter.build(
       args_for_step_build: [my_provider, adapters: Trailblazer::Activity::Step::ADAPTERS_FOR_LIB],
       write_name: :index,
