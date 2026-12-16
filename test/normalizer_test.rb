@@ -55,7 +55,10 @@ class NormalizerTest < Minitest::Spec
       return lib_ctx, flow_options, signal
     end
 
-    my_left_tuple = ->(*) { [[:my_custom_id, my_custom_filter]] }
+    my_builder = ->(*) { [[:my_custom_id, my_custom_filter]] }
+
+    my_left_tuple = Trailblazer::Activity::VariableMapping::DSL::In.new(my_builder)
+
 
     lib_ctx, _ = Trailblazer::Activity::VariableMapping::DSL::Normalizer.convert_dsl_to_nodes(
       {},

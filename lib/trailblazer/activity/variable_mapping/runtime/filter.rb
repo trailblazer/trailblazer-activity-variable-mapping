@@ -135,12 +135,9 @@ module Trailblazer
             end
           end
 
+          # Override filter is just an In filter with a :wrap.
           class Override < Filter
-            def self.build_circuit(*, **)
-              circuit = super
-
-              circuit = Circuit::Adds.(super, Build::WRAP_VALUE_WITH_HASH)
-            end
+            def self.build(*args, **options) = super(*args, **options, wrap: true)
           end
 
           def add_value_to_aggregate(lib_ctx, flow_options, value, aggregate:, **)
