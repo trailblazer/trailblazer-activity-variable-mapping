@@ -523,8 +523,7 @@ class DslIntegrationTest < Minitest::Spec
 
       options = {
         Trailblazer::Activity::VariableMapping::DSL.In(
-          nil,
-          Trailblazer::Activity::VariableMapping::DSL::Inject, # tuple_class
+          tuple_class: Trailblazer::Activity::VariableMapping::DSL::Inject,
           args_for_step_build: [my_provider, adapters: Trailblazer::Activity::Step::ADAPTERS_FOR_LIB],
           write_name: :index,
           wrap: true
