@@ -16,14 +16,14 @@ module Trailblazer
 
           # This Node represents one step in the input/output pipe,
           # one filter.
-          def self.build_node(id:, circuit: nil, **options)
+          def self.build_node(circuit: nil, **options)
             circuit = build_circuit(**options) unless circuit # FIXME: do we need the injection of {:circuit}?
 
             circuit = yield(circuit) if block_given? # FIXME: this is where Wrapped hooks in, this should be another step in the build pipeline
 
             options_for_filter = options.slice(*members) # extract :read_name, :write_name.
 
-            create_node_for(circuit, id: id, **options_for_filter)
+            create_node_for(circuit, **options_for_filter)
           end
 
           def self.build_provider_node(args_for_step_build:, **)
@@ -44,7 +44,7 @@ module Trailblazer
             Circuit::Builder.Circuit(*steps)
           end
 
-          def self.create_node_for(circuit, id:, **options_for_filter)
+          def self.create_node_for(circuit, **options_for_filter)
             # DISCUSS: In theory, we'd need different Filter subclasses for different filter types, eg a user provider doesn't need any {write_name}.
             filter_exec_context = Filter[**options_for_filter].freeze # NOTE: this is the key to understanding how configuration state is transported in this little pipeline.
 
@@ -167,7 +167,7 @@ module Trailblazer
             return ctx[read_name]
           end
 
-          def variable_present_in_target_ctx?(lib_ctx, flow_options, signal, target_ctx:, **) # FIXME: rename to target_ctx
+          def variable_present_in_target_ctx?(lib_ctx, flow_options, signal, target_ctx:, **)
             signal = target_ctx.key?(read_name) ? signal : Activity::Left
 
             return lib_ctx, flow_options, signal

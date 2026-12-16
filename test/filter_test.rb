@@ -8,7 +8,6 @@ class FilterTest < Minitest::Spec
 
   it "read a variable from the {target_ctx}, like In() => {:slug => :my_slug}" do
     my_node = Filter.build(
-      id: nil,
       args_for_step_build: [:read_variable_from_target_ctx, {dynamic_exec_context: true}],
       read_name: :slug,
       write_name: :my_slug,
@@ -28,7 +27,6 @@ class FilterTest < Minitest::Spec
     my_input_provider = ->(ctx, slug:, **) { slug.upcase }
 
     my_node = Filter.build(
-      id: nil,
       args_for_step_build: [my_input_provider, {}],
       write_name: :my_slug,
       wrap: true
@@ -50,7 +48,6 @@ class FilterTest < Minitest::Spec
     end.new
 
     my_node = Filter.build(
-      id: nil,
       args_for_step_build: [:downcase_slug, exec_context: my_exec_context],
       read_name: nil,
       write_name: :my_slug,
@@ -69,7 +66,6 @@ class FilterTest < Minitest::Spec
     my_input_provider = ->(ctx, slug:, **) { {my_slug: slug.upcase} }
 
     my_node = Filter.build(
-      id: nil,
       args_for_step_build: [my_input_provider, {}],
     )
 
@@ -88,7 +84,6 @@ class FilterTest < Minitest::Spec
     end
 
     my_node = Filter.build(
-      id: nil,
       args_for_step_build: [my_input_provider, {adapters: Trailblazer::Activity::Step::ADAPTERS_FOR_LIB}],
     )
 
@@ -113,7 +108,6 @@ class FilterTest < Minitest::Spec
       }
 
       my_node = Filter::Out::PassOuterCtx.build(
-        id: nil,
         args_for_step_build: [my_provider, {}],
         write_name: :my_slug,
       )
@@ -149,7 +143,6 @@ class FilterTest < Minitest::Spec
   describe "Inject" do
     it "writes value to aggregate if it's present (Conditioned)" do
       my_node = Filter::Conditioned.build(
-        id: nil,
         write_name: :slug,
         read_name: :slug,
       )
@@ -165,7 +158,6 @@ class FilterTest < Minitest::Spec
 
     it "works even if the incoming signal is something other than {nil}" do
       my_node = Filter::Conditioned.build(
-        id: nil,
         write_name: :slug,
         read_name: :slug,
       )
@@ -185,13 +177,11 @@ class FilterTest < Minitest::Spec
       Benchmark.memory do |x|
         x.report("rebuild") do
           my_node = Filter::Conditioned.build(
-            id: nil,
             write_name: :slug,
             read_name: :slug,
           )
 
           my_node_2 = Filter::Conditioned.build(
-            id: nil,
             write_name: :slug,
             read_name: :slug,
           )
@@ -209,7 +199,6 @@ class FilterTest < Minitest::Spec
       my_provider_for_default = ->(ctx, params:, **) { params[:id] }
 
       my_node = Filter::Defaulted.build(
-        id: nil,
         args_for_default_provider: [my_provider_for_default, {}],
         read_name: :global_id,
         write_name: :my_global_id,
@@ -241,7 +230,6 @@ class FilterTest < Minitest::Spec
       end
 
       my_node = Filter::Defaulted.build(
-        id: nil,
         args_for_default_provider: [:my_provider_for_default, {exec_context: self}],
         read_name: :global_id,
         write_name: :my_global_id,
@@ -262,7 +250,6 @@ class FilterTest < Minitest::Spec
       my_provider_for_default = ->(*) { raise }
 
         my_node = Filter::Defaulted.build(
-          id: nil,
           args_for_default_provider: [my_provider_for_default, {}],
           read_name: :global_id,
           write_name: :my_global_id,
@@ -283,7 +270,6 @@ class FilterTest < Minitest::Spec
       my_provider = ->(ctx, params:, **) { params[:id] }
 
       my_node = Filter::Override.build(
-        id: nil,
         args_for_step_build: [my_provider, {}],
         write_name: :my_id,
       )
@@ -328,7 +314,6 @@ class CustomFilterTest < Minitest::Spec
 
     filter = my_custom_filter.build(
       provider_node: provider_node,
-      id: :add_index,
       **my_wrap_options
     )
 
