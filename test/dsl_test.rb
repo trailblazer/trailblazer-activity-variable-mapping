@@ -516,9 +516,56 @@ class DslIntegrationTest < Minitest::Spec
         expected: {captured: [ctx = {:http=>Module, :params=>{}, :current_user=>Object}.inspect, ctx]}
     end
 
+  #   let(:my_provider) do
+  #   ->(lib_ctx, flow_options, signal, index:, **) do
+  #     return lib_ctx, flow_options, index
+  #   end
+  # end
+
+  # it "allows building a custom filter with lib interface" do
+  #   # Inject(custom: true) => {args_for_step_build: [my_provider, adapters: ADAPTERS_FOR_LIB], write_name: :index, wrap: true]}
+
+  #   my_node = Trailblazer::Activity::VariableMapping::Runtime::Filter.build(
+  #     args_for_step_build: [my_provider, adapters: Trailblazer::Activity::Step::ADAPTERS_FOR_LIB],
+  #     write_name: :index,
+  #     wrap: true
+  #   )
+
+  #   assert_run node: my_node, seq: [], index: 1, aggregate: {}, terminus: {index: 1}
+  # end
+    it "custom filter builder" do
+      my_custom_filter_builder = Class.new(Trailblazer::Activity::VariableMapping::DSL::Inject) do
+        def call(*)
+          my_provider = ->(lib_ctx, flow_options, signal, index:, **) do
+            return lib_ctx, flow_options, index
+          end
+
+          my_node = Trailblazer::Activity::VariableMapping::Runtime::Filter.build(
+            args_for_step_build: [my_provider, adapters: Trailblazer::Activity::Step::ADAPTERS_FOR_LIB],
+            write_name: :index,
+            wrap: true
+          )
+
+          [[:my_filter, node: my_node]]
+        end
+      end.new
+
+      options = {
+        my_custom_filter_builder => nil,
+      }
+
+      lib_ctx, _ = build_adds_from_dsl(options) # build the actual taskWrap steps.
+      my_task_wrap = mock_task_wrap_circuit(**lib_ctx)
+
+      lib_ctx, _ = assert_run my_task_wrap,
+        seq: [],
+        # target_ctx: {},
+        index: 1,
+        terminus: Trailblazer::Activity::Right
+
+      assert_equal lib_ctx, {index: 1, :target_ctx=>{:seq=>[], :captured=>["{:seq=>[], :index=>1}", "{:seq=>[], :index=>1}"]}}
+    end
   end
-
-
 
 
   def my_capture_step(ctx, pollute: false, **kws)
