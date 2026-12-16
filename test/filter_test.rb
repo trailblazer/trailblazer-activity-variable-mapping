@@ -2,6 +2,7 @@ require "test_helper"
 
 class FilterTest < Minitest::Spec
   let(:filter_lib_ctx_options) { {aggregate: {}} }
+  let(:agg) { filter_lib_ctx_options }
 
   Filter = Trailblazer::Activity::VariableMapping::Runtime::Filter
 
@@ -76,6 +77,29 @@ class FilterTest < Minitest::Spec
 
     assert_equal lib_ctx, {aggregate: {:my_slug=>"GENERATOR-1"}, target_ctx: original_target_ctx}
     assert_equal flow_options.to_h, {}
+  end
+
+  it "allows provider (callable) with lib interface" do
+    my_input_provider = ->(lib_ctx, flow_options, signal, slug_in_lib_ctx:, **) do
+      return lib_ctx, flow_options,
+        {my_slug: slug_in_lib_ctx} # we are exposing a lib interface with the value-on-signal pattern.
+    end
+
+    my_node = Filter.build_node(
+      id: nil,
+      args_for_step_build: [my_input_provider, {adapters: Trailblazer::Activity::Step::ADAPTERS_FOR_LIB}],
+    )
+
+    lib_ctx, _ = assert_run node: my_node, seq: nil, target_ctx: {}.freeze,
+      slug_in_lib_ctx: "in-a-minute",
+      **agg,
+      terminus: terminus = {:my_slug=>"in-a-minute"}
+
+    assert_equal lib_ctx, {slug_in_lib_ctx: "in-a-minute", aggregate: {:my_slug=>"in-a-minute"}, target_ctx: {}}
+  end
+
+  it "allows provider (:instance_method) with lib interface" do
+
   end
 
   describe "Out" do
