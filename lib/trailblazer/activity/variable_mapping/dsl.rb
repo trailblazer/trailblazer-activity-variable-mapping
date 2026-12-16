@@ -79,7 +79,7 @@ module Trailblazer
           def build_filter_node_row_for_provider(provider, id: :"in.#{provider}", exec_context_for_provider:, filter: Runtime::Filter, **options) # we don't need {write_name} etc here.
             [
               id,
-              node: filter.build_node( # that's {Runtime::Filter.build_node}.
+              node: filter.build( # that's {Runtime::Filter.build}.
                 id: id, # DISCUSS: do we want the ID in da node?
                 args_for_step_build: [provider, {exec_context: exec_context_for_provider}],
                 **options # FIXME: what is this exactly? always :read_name and :write_name?
@@ -90,29 +90,17 @@ module Trailblazer
           # TODO: make [:model, :params] one fast filter.
           # implement one mapping a la {:model => :model}.
           def build_filter_node_row_for_mapping(read_name:, write_name:, id: :"in.#{read_name} > #{write_name}")
-            node = Runtime::Filter.build_node(
+            node = Runtime::Filter.build(
               id:                 id,
               args_for_step_build:  [:read_variable_from_target_ctx, {dynamic_exec_context: true}],
               read_name:          read_name,
               write_name:         write_name,
-            )
-# fixme: WE CAN USE wRAPPED HERE
-            node = Trailblazer::Circuit::Node::Patch.(
-              node,
-              [],
-              adds: [
-                Runtime::Filter::Build::WRAP_VALUE_WITH_HASH
-              ]
+              wrap: true
             )
 
             [id, node: node] # for Pipeline().
           end
-          # def to_h
-          #   @options
-          # end
-
-
-        end # TODO: test {:insert_args}
+        end
 
         # In, Out and Inject are objects instantiated when using the DSL, for instance {In() => [:model]}.
         #
@@ -139,11 +127,11 @@ module Trailblazer
         #               3. override: like 2. with a condition always {false}.
         class Inject < Tuple # FIXME: now I'm mixing DSL and building
           def build_filter_node_row_for_provider(provider_for_default, read_name:, write_name: read_name, id: :"inject.#{provider_for_default}", exec_context_for_provider:)
-            inject_node = Runtime::Filter::Defaulted.build_node(
+            inject_node = Runtime::Filter::Defaulted.build(
               id:                   id,
               read_name:            read_name,
               write_name:           write_name,
-              args_for_default_provider:     [
+              args_for_default_provider: [
                 provider_for_default,
                 exec_context: exec_context_for_provider # DISCUSS: hm, we don't need this for callables, only :instance_method.
               ],
@@ -153,7 +141,7 @@ module Trailblazer
           end
 
           def build_filter_node_row_for_mapping(read_name:, write_name:, id: :"inject.#{read_name} > #{write_name}")
-            node = Runtime::Filter::Conditioned.build_node(
+            node = Runtime::Filter::Conditioned.build(
               id:                 id,
               read_name:          read_name,
               write_name:         write_name,

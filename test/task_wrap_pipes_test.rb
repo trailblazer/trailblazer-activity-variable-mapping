@@ -25,20 +25,22 @@ class TaskWrapPipesTest < Minitest::Spec
   let(:my_node_b) do
     my_model_provider = ->(ctx, params:, **) { params[:id] }
 
-    my_node_b = Trailblazer::Activity::VariableMapping::Runtime::Filter::Wrapped.build_node(
+    my_node_b = Trailblazer::Activity::VariableMapping::Runtime::Filter.build(
       id: nil,
       args_for_step_build: [my_model_provider, {}],
       write_name: :model,
+      wrap: true
     )
   end
 
   let(:set_a) do
     my_provider = ->(ctx, value_for_a:, **) { value_for_a }
 
-    my_node_b = Trailblazer::Activity::VariableMapping::Runtime::Filter::Wrapped.build_node(
+    my_node_b = Trailblazer::Activity::VariableMapping::Runtime::Filter.build(
       id: nil,
       args_for_step_build: [my_provider, {}],
       write_name: :a,
+      wrap: true
     )
   end
 
@@ -112,10 +114,11 @@ class TaskWrapPipesTest < Minitest::Spec
   end
 
   def filter(write_name, &provider)
-    Trailblazer::Activity::VariableMapping::Runtime::Filter::Wrapped.build_node(
+    Trailblazer::Activity::VariableMapping::Runtime::Filter.build(
       id: nil,
       args_for_step_build: [provider, {}],
       write_name: write_name,
+      wrap: true,
     )
   end
 

@@ -7,11 +7,12 @@ class FilterTest < Minitest::Spec
   Filter = Trailblazer::Activity::VariableMapping::Runtime::Filter
 
   it "read a variable from the {target_ctx}, like In() => {:slug => :my_slug}" do
-    my_node = Filter::Wrapped.build_node(
+    my_node = Filter.build(
       id: nil,
       args_for_step_build: [:read_variable_from_target_ctx, {dynamic_exec_context: true}],
       read_name: :slug,
       write_name: :my_slug,
+      wrap: true
     )
 
 
@@ -26,10 +27,11 @@ class FilterTest < Minitest::Spec
   it "invoke a callable, wrap its value with a hash" do
     my_input_provider = ->(ctx, slug:, **) { slug.upcase }
 
-    my_node = Filter::Wrapped.build_node(
+    my_node = Filter.build(
       id: nil,
       args_for_step_build: [my_input_provider, {}],
       write_name: :my_slug,
+      wrap: true
     )
 
     lib_ctx, flow_options = assert_run node: my_node, seq: nil, target_ctx: original_target_ctx = {slug: "generator-1"}.freeze,
@@ -47,12 +49,12 @@ class FilterTest < Minitest::Spec
       end
     end.new
 
-# FIXME: remove write_name where it's nil
-    my_node = Filter::Wrapped.build_node(
+    my_node = Filter.build(
       id: nil,
       args_for_step_build: [:downcase_slug, exec_context: my_exec_context],
       read_name: nil,
       write_name: :my_slug,
+      wrap: true
     )
 
     lib_ctx, flow_options = assert_run node: my_node, seq: nil,  target_ctx: original_target_ctx = {slug: "generator-1"}.freeze,
@@ -66,7 +68,7 @@ class FilterTest < Minitest::Spec
   it "invoke a callable, no wrapping" do
     my_input_provider = ->(ctx, slug:, **) { {my_slug: slug.upcase} }
 
-    my_node = Filter.build_node(
+    my_node = Filter.build(
       id: nil,
       args_for_step_build: [my_input_provider, {}],
     )
@@ -85,7 +87,7 @@ class FilterTest < Minitest::Spec
         {my_slug: slug_in_lib_ctx} # we are exposing a lib interface with the value-on-signal pattern.
     end
 
-    my_node = Filter.build_node(
+    my_node = Filter.build(
       id: nil,
       args_for_step_build: [my_input_provider, {adapters: Trailblazer::Activity::Step::ADAPTERS_FOR_LIB}],
     )
@@ -110,7 +112,7 @@ class FilterTest < Minitest::Spec
         }
       }
 
-      my_node = Filter::Out::PassOuterCtx.build_node(
+      my_node = Filter::Out::PassOuterCtx.build(
         id: nil,
         args_for_step_build: [my_provider, {}],
         write_name: :my_slug,
@@ -146,7 +148,7 @@ class FilterTest < Minitest::Spec
 
   describe "Inject" do
     it "writes value to aggregate if it's present (Conditioned)" do
-      my_node = Filter::Conditioned.build_node(
+      my_node = Filter::Conditioned.build(
         id: nil,
         write_name: :slug,
         read_name: :slug,
@@ -162,7 +164,7 @@ class FilterTest < Minitest::Spec
     end
 
     it "works even if the incoming signal is something other than {nil}" do
-      my_node = Filter::Conditioned.build_node(
+      my_node = Filter::Conditioned.build(
         id: nil,
         write_name: :slug,
         read_name: :slug,
@@ -182,13 +184,13 @@ class FilterTest < Minitest::Spec
 
       Benchmark.memory do |x|
         x.report("rebuild") do
-          my_node = Filter::Conditioned.build_node(
+          my_node = Filter::Conditioned.build(
             id: nil,
             write_name: :slug,
             read_name: :slug,
           )
 
-          my_node_2 = Filter::Conditioned.build_node(
+          my_node_2 = Filter::Conditioned.build(
             id: nil,
             write_name: :slug,
             read_name: :slug,
@@ -206,7 +208,7 @@ class FilterTest < Minitest::Spec
     it "defaults value if absent, and reads value otherwise (Defaulted)" do
       my_provider_for_default = ->(ctx, params:, **) { params[:id] }
 
-      my_node = Filter::Defaulted.build_node(
+      my_node = Filter::Defaulted.build(
         id: nil,
         args_for_default_provider: [my_provider_for_default, {}],
         read_name: :global_id,
@@ -238,7 +240,7 @@ class FilterTest < Minitest::Spec
         params[:id]
       end
 
-      my_node = Filter::Defaulted.build_node(
+      my_node = Filter::Defaulted.build(
         id: nil,
         args_for_default_provider: [:my_provider_for_default, {exec_context: self}],
         read_name: :global_id,
@@ -259,7 +261,7 @@ class FilterTest < Minitest::Spec
     it "Defaulted doesn't run block when variable is present" do
       my_provider_for_default = ->(*) { raise }
 
-        my_node = Filter::Defaulted.build_node(
+        my_node = Filter::Defaulted.build(
           id: nil,
           args_for_default_provider: [my_provider_for_default, {}],
           read_name: :global_id,
@@ -280,7 +282,7 @@ class FilterTest < Minitest::Spec
     it "Override" do
       my_provider = ->(ctx, params:, **) { params[:id] }
 
-      my_node = Filter::Override.build_node(
+      my_node = Filter::Override.build(
         id: nil,
         args_for_step_build: [my_provider, {}],
         write_name: :my_id,
@@ -324,7 +326,7 @@ class CustomFilterTest < Minitest::Spec
 
     my_wrap_options = {write_name: :index}
 
-    filter = my_custom_filter.build_node(
+    filter = my_custom_filter.build(
       provider_node: provider_node,
       id: :add_index,
       **my_wrap_options

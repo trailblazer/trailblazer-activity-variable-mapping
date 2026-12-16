@@ -3,6 +3,17 @@ module Trailblazer
     module VariableMapping
       module Runtime
         class Filter < Struct.new(:read_name, :write_name, keyword_init: true) # We *could* allow more options here.
+          # Interface between DSL and Filter.
+          def self.build(wrap: false, **options)
+            # DISCUSS: still playing with how features are added.
+            node = build_node(**options) do |circuit|
+              circuit = Circuit::Adds.(circuit, Build::WRAP_VALUE_WITH_HASH) if wrap
+              circuit
+            end
+
+            return node
+          end
+
           # This Node represents one step in the input/output pipe,
           # one filter.
           def self.build_node(id:, circuit: nil, **options)
@@ -40,7 +51,6 @@ module Trailblazer
             return Circuit::Builder.Node(circuit, Circuit::Processor, exec_context: filter_exec_context, copy_to_outer_ctx: [:aggregate])
           end
 
-          # FIXME: can we reuse nodes?
           def self.rows_for_build(provider_node)
             [
               [:invoke_provider, node: provider_node],
@@ -52,15 +62,6 @@ module Trailblazer
             WRAP_VALUE_WITH_HASH = [:wrap_value_with_hash, Circuit::Node[:wrap_value_with_hash, Circuit::Task::Adapter::LibInterface::InstanceMethod], :after, :invoke_provider]
           end
 
-# FIXME: remove this if we use Adds like in Override
-          class Wrapped# < Filter
-            def self.build_node(**options)
-              Filter.build_node(**options) do |circuit|
-                _circuit = Circuit::Adds.(circuit, Build::WRAP_VALUE_WITH_HASH) # DISCUSS: extract this, so we could use it to insert this step.
-              end
-            end
-          end
-
           module Out
             class PassOuterCtx < Filter
               def self.build_node(**)
@@ -70,7 +71,6 @@ module Trailblazer
 
                 node = Circuit::Node::Patch.(
                   node,
-                  # [:invoke_provider],
                   [], # we don't need to dive anymore since the Out provider is never a {binary: true}.
                   adds: [
                     [
